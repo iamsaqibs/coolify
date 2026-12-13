@@ -2849,7 +2849,20 @@ class Application extends BaseModel
                     }
                 }
             }
-            $labels = collect(data_get($service, 'labels', []));
+            $labels = data_get($service, 'labels', []);
+            // Compose accepts a map as well as a list. Appending list entries
+            // to a map produces numeric keys that Compose rejects.
+            if (is_array($labels) && ! array_is_list($labels)) {
+                data_set($service, 'labels', array_replace($labels, [
+                    'coolify.managed' => 'true',
+                    'coolify.applicationUuid' => $this->uuid,
+                    'coolify.type' => 'application',
+                ]));
+
+                return $service;
+            }
+
+            $labels = collect($labels);
             if (! $labels->contains('coolify.managed')) {
                 $labels->push('coolify.managed=true');
             }
